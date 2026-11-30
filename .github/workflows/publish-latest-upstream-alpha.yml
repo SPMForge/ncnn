@@ -2,7 +2,7 @@ name: Publish Latest Upstream Alpha
 
 on:
   schedule:
-    - cron: '13 3 * * *'
+    - cron: '53 1 * * *'
   workflow_dispatch:
 
 permissions:
