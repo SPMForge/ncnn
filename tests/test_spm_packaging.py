@@ -1358,7 +1358,10 @@ class SopConformanceTests(unittest.TestCase):
                 xcfw = build_apple_xcframework._create_xcframework(
                     variant=variant, staged_frameworks=[fake_fw], output_dir=out_dir, environment={}
                 )
-                self.assertTrue((xcfw / "LICENSE.txt").is_file())
+                self.assertEqual(
+                    (xcfw / "LICENSE.txt").read_bytes(),
+                    (REPO_ROOT / "docs/upstream-notices.txt").read_bytes(),
+                )
 
 
 class BuildCommandTests(unittest.TestCase):

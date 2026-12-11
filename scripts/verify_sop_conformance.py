@@ -72,15 +72,12 @@ def _assert_package_platforms_cover_moltenvk_provider_floor(repo_root: Path) -> 
 
 
 def _assert_license_conformance(repo_root: Path) -> None:
-    license_txt_path = repo_root / "LICENSE.txt"
+    notices_path = repo_root / "docs" / "upstream-notices.txt"
     license_path = repo_root / "LICENSE"
-    require(license_txt_path.exists(), "ncnn must include root LICENSE.txt file")
-    require(license_path.exists(), "ncnn must include root LICENSE file or symlink")
-    require(license_path.is_symlink() and license_path.readlink() == Path("LICENSE.txt"), "ncnn root LICENSE must be a relative symlink to LICENSE.txt")
-    license_txt = read_text(license_txt_path)
-    license_content = read_text(license_path)
-    require("BSD 3-Clause" in license_txt or "BSD" in license_txt, "LICENSE.txt must contain BSD license text")
-    require("BSD 3-Clause" in license_content or "BSD" in license_content, "LICENSE must resolve to BSD license text")
+    require(license_path.is_file() and not license_path.is_symlink(), "ncnn must include a regular root LICENSE file")
+    require(notices_path.is_file(), "ncnn must preserve the upstream notices")
+    require("Other dependencies and licenses:" in read_text(notices_path), "upstream notices must include third-party terms")
+    require("Redistribution and use in source and binary forms" in read_text(license_path), "LICENSE must contain BSD license text")
 
     readme = read_text(repo_root / "README.md")
     require("## License" in readme, "README must contain ## License section")
