@@ -502,7 +502,7 @@ def _stage_framework_bundle(
     _write_framework_info_plist(info_plist_path, bundle_name)
 
     repo_root = Path(__file__).resolve().parents[2]
-    license_source = repo_root / "LICENSE.txt" if (repo_root / "LICENSE.txt").exists() else repo_root / "LICENSE"
+    license_source = repo_root / "docs" / "upstream-notices.txt"
     if license_source.exists():
         license_target = info_plist_path.parent / "LICENSE.txt" if platform.swiftpm_platform == "macos" else framework_root / "LICENSE.txt"
         shutil.copy2(license_source, license_target)
@@ -537,7 +537,7 @@ def _create_xcframework(
     _run(command, env=environment)
 
     repo_root = Path(__file__).resolve().parents[2]
-    license_source = repo_root / "LICENSE.txt" if (repo_root / "LICENSE.txt").exists() else repo_root / "LICENSE"
+    license_source = repo_root / "docs" / "upstream-notices.txt"
     if license_source.exists() and xcframework_path.exists():
         shutil.copy2(license_source, xcframework_path / "LICENSE.txt")
 

@@ -62,9 +62,9 @@ It does not carry the upstream source tree, upstream build matrix, or upstream c
 
 ## License
 
-This repository and its distributed binary frameworks are licensed under the **BSD 3-Clause License** (see [LICENSE.txt](LICENSE.txt)), identical to upstream [`Tencent/ncnn`](https://github.com/Tencent/ncnn).
+This repository and its distributed binary frameworks are licensed under the **BSD 3-Clause License** (see [LICENSE](LICENSE)), identical to upstream [`Tencent/ncnn`](https://github.com/Tencent/ncnn).
 
-Third-party dependencies and math routines bundled within upstream ncnn are subject to their respective licenses as detailed in `LICENSE.txt` (including the zlib License and BSD-2-Clause).
+Third-party dependencies and math routines bundled within upstream ncnn are subject to their respective licenses, listed in the [complete upstream notices](docs/upstream-notices.txt).
 
 ## Release Input Identity
 
