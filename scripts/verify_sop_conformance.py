@@ -188,8 +188,9 @@ def main(repo_root: Path = REPO_ROOT) -> int:
     )
     require("overwrite: true" in core_workflow, "publish core artifact uploads must overwrite on rerun")
     require(
-        "--release-archive artifacts/ncnn/ncnn-*.xcframework.zip" in core_workflow
-        and "--release-archive artifacts/ncnn_vulkan/ncnn-*.xcframework.zip" in core_workflow,
+        "--release-archive" in core_workflow
+        and 'consumer-inputs/ncnn"/ncnn-*.xcframework.zip' in core_workflow
+        and 'consumer-inputs/ncnn_vulkan"/ncnn-*.xcframework.zip' in core_workflow,
         "publish core must validate package contract against fresh release archives",
     )
     require(
@@ -243,8 +244,9 @@ def main(repo_root: Path = REPO_ROOT) -> int:
     require("actions/upload-artifact@v7" in validate_workflow, "validation workflow must use Node24-ready upload action")
     require("overwrite: true" in validate_workflow, "validation artifact uploads must overwrite on rerun")
     require(
-        "--release-archive artifacts/ncnn/ncnn-*.xcframework.zip" in validate_workflow
-        and "--release-archive artifacts/ncnn_vulkan/ncnn-*.xcframework.zip" in validate_workflow,
+        "--release-archive" in validate_workflow
+        and 'consumer-inputs/ncnn"/ncnn-*.xcframework.zip' in validate_workflow
+        and 'consumer-inputs/ncnn_vulkan"/ncnn-*.xcframework.zip' in validate_workflow,
         "validation workflow must validate package contract against fresh release archives",
     )
     require(
