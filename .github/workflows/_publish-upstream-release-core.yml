@@ -115,7 +115,7 @@ jobs:
             required_platforms: ios ios-simulator macos ios-maccatalyst tvos tvos-simulator watchos watchos-simulator xros xros-simulator
           - variant: ncnn_vulkan
             required_platforms: ios ios-simulator macos tvos tvos-simulator xros xros-simulator
-    runs-on: macos-15
+    runs-on: macos-latest
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 2G
@@ -278,7 +278,7 @@ jobs:
       contents: read
   consumers:
     name: Validate Consumers (${{ matrix.variant }})
-    runs-on: macos-15
+    runs-on: macos-latest
     permissions:
       contents: read
     steps:
@@ -315,7 +315,7 @@ jobs:
       - build
       - consumers
     if: (always() && needs.resolve.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.resolve.outputs.release_mode != 'skip' && needs.resolve.outputs.release_mode != 'metadata') && (needs.consumers.result == 'success' || (needs.resolve.outputs.release_mode == 'skip' && needs.consumers.result == 'skipped'))
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v6
         with:

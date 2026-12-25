@@ -17,7 +17,7 @@ class ReleaseBranchWorkflowTests(unittest.TestCase):
         for path, job in [(VALIDATE_WORKFLOW_PATH, "package_contract"), (PUBLISH_CORE_WORKFLOW_PATH, "release")]:
             workflow = path.read_text()
             section = self._job_section(workflow, job).split("\n  summary:")[0]
-            self.assertIn("runs-on: macos-15\n", section)
+            self.assertIn("runs-on: macos-latest\n", section)
             self.assertNotIn("runs-on: macos-15-intel", section)
             self.assertIn("Verify Metal runtime capability", section)
             self.assertIn("MTLCopyAllDevices", section)
@@ -159,7 +159,7 @@ class ReleaseBranchWorkflowTests(unittest.TestCase):
         self.assertIn("--require-strong-dependency @rpath/MoltenVK.framework/MoltenVK", build_job)
         self.assertIn("--forbid-dependency @rpath/libvulkan.dylib", build_job)
         self.assertIn("--forbid-dependency @rpath/libvulkan.1.dylib", build_job)
-        self.assertIn("runs-on: macos-15", build_job)
+        self.assertIn("runs-on: macos-latest", build_job)
         self.assertNotIn("runs-on: macos-15-intel", build_job)
         self.assertIn("GITHUB_TOKEN: ${{ github.token }}", build_job)
         self.assertNotIn("HOMEBREW_CACHE", build_job)
@@ -236,7 +236,7 @@ class ReleaseBranchWorkflowTests(unittest.TestCase):
         self.assertIn("--explicit-tag \"${{ inputs.upstream_tag }}\"", workflow)
         self.assertIn("package_tag: ${{ steps.resolve.outputs.package_tag }}", workflow)
         self.assertIn('--package-tag "${{ needs.resolve.outputs.package_tag }}"', workflow)
-        self.assertIn("runs-on: macos-15", build_job)
+        self.assertIn("runs-on: macos-latest", build_job)
         self.assertNotIn("runs-on: macos-15-intel", build_job)
         self.assertIn("GITHUB_TOKEN: ${{ github.token }}", build_job)
         self.assertNotIn("HOMEBREW_CACHE", build_job)
