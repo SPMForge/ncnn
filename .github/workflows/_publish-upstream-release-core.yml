@@ -115,7 +115,7 @@ jobs:
             required_platforms: ios ios-simulator macos ios-maccatalyst tvos tvos-simulator watchos watchos-simulator xros xros-simulator
           - variant: ncnn_vulkan
             required_platforms: ios ios-simulator macos tvos tvos-simulator xros xros-simulator
-    runs-on: macos-15
+    runs-on: macos-latest
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 2G
@@ -277,32 +277,69 @@ jobs:
     permissions:
       contents: read
   consumers:
-    name: Validate Consumers (${{ matrix.variant }})
-    runs-on: macos-15
+    name: Validate Consumers
+    runs-on: macos-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: Download final archives
+      - name: download-cpu-artifacts
+        id: download_cpu_artifacts
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: ${{ inputs.artifact_prefix }}-ncnn
+          path: ${{ runner.temp }}/consumer-inputs/ncnn
+      - name: retry-download-cpu-artifacts-backoff
+        if: steps.download_cpu_artifacts.outcome == 'failure'
+        run: |
+          rm -rf "$RUNNER_TEMP/consumer-inputs/ncnn"
+          sleep 10
+      - name: retry-download-cpu-artifacts
+        if: steps.download_cpu_artifacts.outcome == 'failure'
         uses: actions/download-artifact@v8
         with:
-          name: ${{ inputs.artifact_prefix }}-${{ matrix.variant }}
-          path: ${{ runner.temp }}/consumer-inputs
-      - name: Run Debug and Release consumers
-        run: python3 scripts/ci_artifacts.py consumers --root "$RUNNER_TEMP/consumer-inputs" --product "${{ matrix.variant }}"
+          name: ${{ inputs.artifact_prefix }}-ncnn
+          path: ${{ runner.temp }}/consumer-inputs/ncnn
+      - name: download-vulkan-artifacts
+        id: download_vulkan_artifacts
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: ${{ inputs.artifact_prefix }}-ncnn_vulkan
+          path: ${{ runner.temp }}/consumer-inputs/ncnn_vulkan
+      - name: retry-download-vulkan-artifacts-backoff
+        if: steps.download_vulkan_artifacts.outcome == 'failure'
+        run: |
+          rm -rf "$RUNNER_TEMP/consumer-inputs/ncnn_vulkan"
+          sleep 10
+      - name: retry-download-vulkan-artifacts
+        if: steps.download_vulkan_artifacts.outcome == 'failure'
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.artifact_prefix }}-ncnn_vulkan
+          path: ${{ runner.temp }}/consumer-inputs/ncnn_vulkan
+      - name: Run Debug and Release consumers (ncnn)
+        run: python3 scripts/ci_artifacts.py consumers --root "$RUNNER_TEMP/consumer-inputs/ncnn" --product "ncnn"
+      - name: Run Debug and Release consumers (ncnn_vulkan)
+        run: python3 scripts/ci_artifacts.py consumers --root "$RUNNER_TEMP/consumer-inputs/ncnn_vulkan" --product "ncnn_vulkan"
+      - name: Verify Metal runtime capability
+        run: |
+          swift -e 'import Metal; let devices = MTLCopyAllDevices(); precondition(!devices.isEmpty, "Vulkan acceptance requires a Metal device"); devices.forEach { print("Metal device: \($0.name)") }'
+      - name: validate-package-contract
+        run: |
+          python3 scripts/spm/validate_package_contract.py \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --package-tag-override "${{ needs.resolve.outputs.build_tag }}" \
+            --release-metadata "$RUNNER_TEMP/consumer-inputs/ncnn/ncnn.release.json" \
+            --release-metadata "$RUNNER_TEMP/consumer-inputs/ncnn_vulkan/ncnn_vulkan.release.json" \
+            --release-archive "$RUNNER_TEMP/consumer-inputs/ncnn"/ncnn-*.xcframework.zip \
+            --release-archive "$RUNNER_TEMP/consumer-inputs/ncnn_vulkan"/ncnn-*.xcframework.zip
     needs:
       - resolve
       - build
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - variant: ncnn
-            required_platforms: ios ios-simulator macos ios-maccatalyst tvos tvos-simulator watchos watchos-simulator xros xros-simulator
-          - variant: ncnn_vulkan
-            required_platforms: ios ios-simulator macos tvos tvos-simulator xros xros-simulator
     env:
       GITHUB_TOKEN: ${{ github.token }}
   release:
@@ -315,7 +352,7 @@ jobs:
       - build
       - consumers
     if: (always() && needs.resolve.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.resolve.outputs.release_mode != 'skip' && needs.resolve.outputs.release_mode != 'metadata') && (needs.consumers.result == 'success' || (needs.resolve.outputs.release_mode == 'skip' && needs.consumers.result == 'skipped'))
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
         with:
@@ -441,18 +478,6 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "::notice title=Release decision::mode=${{ steps.release_status.outputs.mode }}, package_tag=${{ steps.publication_plan.outputs.final_package_tag }}, missing_assets=${missing_assets}, metadata_needs_repair=${{ steps.release_status.outputs.metadata_needs_repair }}"
-      - name: Verify Metal runtime capability
-        run: |
-          swift -e 'import Metal; let devices = MTLCopyAllDevices(); precondition(!devices.isEmpty, "Vulkan acceptance requires a Metal device"); devices.forEach { print("Metal device: \($0.name)") }'
-      - name: validate-package-contract
-        run: |
-          python3 scripts/spm/validate_package_contract.py \
-            --repo-root "$GITHUB_WORKSPACE" \
-            --package-tag-override "${{ steps.publication_plan.outputs.final_package_tag }}" \
-            --release-metadata artifacts/ncnn/ncnn.release.json \
-            --release-metadata artifacts/ncnn_vulkan/ncnn_vulkan.release.json \
-            --release-archive artifacts/ncnn/ncnn-*.xcframework.zip \
-            --release-archive artifacts/ncnn_vulkan/ncnn-*.xcframework.zip
       - name: prepare-release-ref
         if: steps.release_status.outputs.mode != 'skip'
         id: prepare_release_ref

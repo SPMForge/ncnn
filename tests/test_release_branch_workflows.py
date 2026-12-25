@@ -14,10 +14,10 @@ README_PATH = REPO_ROOT / "README.md"
 
 class ReleaseBranchWorkflowTests(unittest.TestCase):
     def test_generated_sdk_runtime_gates_use_the_vulkan_consumer_runner(self) -> None:
-        for path, job in [(VALIDATE_WORKFLOW_PATH, "package_contract"), (PUBLISH_CORE_WORKFLOW_PATH, "release")]:
+        for path, job in [(VALIDATE_WORKFLOW_PATH, "consumers"), (PUBLISH_CORE_WORKFLOW_PATH, "consumers")]:
             workflow = path.read_text()
-            section = self._job_section(workflow, job).split("\n  summary:")[0]
-            self.assertIn("runs-on: macos-15\n", section)
+            section = self._job_section(workflow, job).split("\n  release:")[0].split("\n  summary:")[0]
+            self.assertIn("runs-on: macos-latest\n", section)
             self.assertNotIn("runs-on: macos-15-intel", section)
             self.assertIn("Verify Metal runtime capability", section)
             self.assertIn("MTLCopyAllDevices", section)
@@ -159,7 +159,7 @@ class ReleaseBranchWorkflowTests(unittest.TestCase):
         self.assertIn("--require-strong-dependency @rpath/MoltenVK.framework/MoltenVK", build_job)
         self.assertIn("--forbid-dependency @rpath/libvulkan.dylib", build_job)
         self.assertIn("--forbid-dependency @rpath/libvulkan.1.dylib", build_job)
-        self.assertIn("runs-on: macos-15", build_job)
+        self.assertIn("runs-on: macos-latest", build_job)
         self.assertNotIn("runs-on: macos-15-intel", build_job)
         self.assertIn("GITHUB_TOKEN: ${{ github.token }}", build_job)
         self.assertNotIn("HOMEBREW_CACHE", build_job)
@@ -200,8 +200,8 @@ class ReleaseBranchWorkflowTests(unittest.TestCase):
         self.assertIn("retry-download-vulkan-artifacts", release_job)
         self.assertIn("overwrite: true", build_job)
         self.assertIn("build-ccache-stats", build_job)
-        self.assertIn("--release-archive artifacts/ncnn/ncnn-*.xcframework.zip", workflow)
-        self.assertIn("--release-archive artifacts/ncnn_vulkan/ncnn-*.xcframework.zip", workflow)
+        self.assertIn("--release-archive", workflow)
+        self.assertIn("ncnn-*.xcframework.zip", workflow)
         self.assertIn("GITHUB_STEP_SUMMARY", release_job)
         self.assertIn("::notice title=Release decision::", release_job)
         self.assertIn("### Release decision", release_job)
@@ -209,8 +209,8 @@ class ReleaseBranchWorkflowTests(unittest.TestCase):
 
     def test_validate_workflow_runs_on_push_and_pull_request(self) -> None:
         workflow = VALIDATE_WORKFLOW_PATH.read_text()
-        build_job = self._job_section(workflow, "build", "package_contract")
-        package_contract_job = self._job_section(workflow, "package_contract")
+        build_job = self._job_section(workflow, "build", "consumers")
+        package_contract_job = self._job_section(workflow, "consumers", "summary")
         self.assertIn("name: Validate Apple Release Pipeline", workflow)
         self.assertIn("push:", workflow)
         self.assertIn("- main", workflow)
@@ -236,7 +236,7 @@ class ReleaseBranchWorkflowTests(unittest.TestCase):
         self.assertIn("--explicit-tag \"${{ inputs.upstream_tag }}\"", workflow)
         self.assertIn("package_tag: ${{ steps.resolve.outputs.package_tag }}", workflow)
         self.assertIn('--package-tag "${{ needs.resolve.outputs.package_tag }}"', workflow)
-        self.assertIn("runs-on: macos-15", build_job)
+        self.assertIn("runs-on: macos-latest", build_job)
         self.assertNotIn("runs-on: macos-15-intel", build_job)
         self.assertIn("GITHUB_TOKEN: ${{ github.token }}", build_job)
         self.assertNotIn("HOMEBREW_CACHE", build_job)
@@ -283,8 +283,8 @@ class ReleaseBranchWorkflowTests(unittest.TestCase):
         self.assertIn("retry-download-cpu-artifacts", package_contract_job)
         self.assertIn("retry-download-vulkan-artifacts", package_contract_job)
         self.assertIn("validate-generated-package-contract", package_contract_job)
-        self.assertIn("--release-archive artifacts/ncnn/ncnn-*.xcframework.zip", package_contract_job)
-        self.assertIn("--release-archive artifacts/ncnn_vulkan/ncnn-*.xcframework.zip", package_contract_job)
+        self.assertIn("--release-archive", package_contract_job)
+        self.assertIn("ncnn-*.xcframework.zip", package_contract_job)
         self.assertNotIn("DEVELOPER_DIR:", workflow)
 
     def test_readme_describes_wrapper_repo_only(self) -> None:
