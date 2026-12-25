@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "upstream_commit": "7e36d25cb153092ba87a60530455c7376fedf452",
+  "upstream_repository": "https://github.com/Tencent/ncnn.git",
+  "upstream_tag": "20261020",
+  "wrapper_inputs_sha256": "d969e3992a7e02f4c46e5bf898354047163c4b7c555fd9f4cabb13517acc8ae3"
+}
